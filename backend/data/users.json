@@ -1,0 +1,18 @@
+[
+  {
+    "id": 1,
+    "username": "admin",
+    "email": "admin@biblioteca.com",
+    "password": "$2b$10$rQZ8K.q8.Vz5L6nC5n5n5O5n5n5n5n5n5n5n5n5n5n5n5n5n5n5n",
+    "role": "admin",
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  },
+  {
+    "id": 2,
+    "username": "usuario1",
+    "email": "usuario1@ejemplo.com",
+    "password": "$2b$10$aBcDeFgHiJkLmNoPqRsTuVwXyZ1234567890AbCdEfGhIjKlMnOpQrStUvWxYz",
+    "role": "user",
+    "createdAt": "2026-01-15T10:30:00.000Z"
+  }
+]

@@ -1,2 +1,2 @@
-export { apiClient, isApiError } from './client';
-export type { ApiError, LoginCredentials, LoginResponse, User, ApiResponse } from './types';
+export { apiClient, ApiError } from './client';
+export type { Product, ApiResponse } from './types';
