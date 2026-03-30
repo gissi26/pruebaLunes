@@ -1,43 +1,25 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { useAuth } from './contexts/AuthContext';
-import Login from './pages/Login';
-import Inventory from './pages/Inventory';
-import Invoice from './pages/Invoice';
-
-// Protected Route component
-const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  const { isAuthenticated } = useAuth();
-  
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
-  }
-  
-  return <>{children}</>;
-};
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { Layout } from './components/Layout';
+import HomePage from './pages/HomePage';
+import AboutPage from './pages/AboutPage';
+import LoginPage from './pages/LoginPage';
+import RegisterPage from './pages/RegisterPage';
+import InventarioPage from './pages/InventarioPage';
+import FacturaPage from './pages/FacturaPage';
 
 function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/login" element={<Login />} />
-        <Route 
-          path="/inventory" 
-          element={
-            <ProtectedRoute>
-              <Inventory />
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/invoice" 
-          element={
-            <ProtectedRoute>
-              <Invoice />
-            </ProtectedRoute>
-          } 
-        />
-        <Route path="/" element={<Navigate to="/inventory" replace />} />
-      </Routes>
+      <Layout>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/inventario" element={<InventarioPage />} />
+          <Route path="/factura" element={<FacturaPage />} />
+        </Routes>
+      </Layout>
     </BrowserRouter>
   );
 }

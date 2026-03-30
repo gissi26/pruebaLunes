@@ -2,30 +2,67 @@ import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 
 export interface AuthRequest extends Request {
-  user?: { userId: string; username: string };
+  userId?: string;
+  userEmail?: string;
 }
 
-export const authenticateToken = (req: AuthRequest, res: Response, next: NextFunction): void => {
+export const authenticateToken = (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): void => {
   const authHeader = req.headers['authorization'];
   const token = authHeader && authHeader.split(' ')[1]; // Bearer TOKEN
 
   if (!token) {
-    res.status(401).json({ error: 'Token de acceso requerido' });
+    res.status(401).json({ 
+      success: false,
+      error: 'Token de acceso requerido' 
+    });
     return;
   }
 
   const jwtSecret = process.env.JWT_SECRET;
+  
   if (!jwtSecret) {
-    console.error('JWT_SECRET no está configurado en .env');
-    res.status(500).json({ error: 'Error de configuración del servidor' });
+    console.error('JWT_SECRET no está configurado en el archivo .env');
+    res.status(500).json({ 
+      success: false,
+      error: 'Error de configuración del servidor' 
+    });
     return;
   }
 
   try {
-    const decoded = jwt.verify(token, jwtSecret) as { userId: string; username: string };
-    req.user = decoded;
+    const decoded = jwt.verify(token, jwtSecret) as {
+      userId: string;
+      email: string;
+    };
+    
+    req.userId = decoded.userId;
+    req.userEmail = decoded.email;
+    
     next();
   } catch (error) {
-    res.status(403).json({ error: 'Token inválido o expirado' });
+    if (error instanceof jwt.TokenExpiredError) {
+      res.status(401).json({ 
+        success: false,
+        error: 'Token expirado' 
+      });
+      return;
+    }
+    
+    if (error instanceof jwt.JsonWebTokenError) {
+      res.status(401).json({ 
+        success: false,
+        error: 'Token inválido' 
+      });
+      return;
+    }
+    
+    res.status(401).json({ 
+      success: false,
+      error: 'Error de autenticación' 
+    });
   }
 };

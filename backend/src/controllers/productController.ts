@@ -1,163 +1,121 @@
-import { Request, Response, NextFunction } from 'express';
-import * as fs from 'fs';
-import * as path from 'path';
+import { Request, Response } from 'express';
 
-interface Product {
-  id: number;
-  name: string;
-  category: string;
-  price: number;
-  stock: number;
-}
+// Datos de ejemplo para productos
+let products = [
+  { id: 1, name: 'Laptop HP', price: 15000, stock: 10, category: 'Electrónica' },
+  { id: 2, name: 'Mouse Inalámbrico', price: 350, stock: 50, category: 'Accesorios' },
+  { id: 3, name: 'Teclado Mecánico', price: 1200, stock: 25, category: 'Accesorios' },
+  { id: 4, name: 'Monitor 24"', price: 4500, stock: 8, category: 'Electrónica' },
+  { id: 5, name: 'Webcam HD', price: 800, stock: 15, category: 'Electrónica' },
+];
 
-interface ProductsResponse {
-  success: boolean;
-  data?: Product[];
-  error?: string;
-  message?: string;
-}
+let nextId = 6;
 
-/**
- * Lee el archivo products.json y retorna los productos
- */
-const readProductsFile = (): Promise<Product[]> => {
-  return new Promise((resolve, reject) => {
-    const filePath = path.join(__dirname, '../data/products.json');
-    
-    fs.readFile(filePath, 'utf-8', (err, data) => {
-      if (err) {
-        reject(err);
-        return;
-      }
-      
-      try {
-        const products = JSON.parse(data) as Product[];
-        resolve(products);
-      } catch (parseError) {
-        reject(new Error('Error al parsear el archivo products.json'));
-      }
-    });
+// GET /api/products
+export const getAllProducts = (_req: Request, res: Response): void => {
+  res.json({
+    success: true,
+    data: products,
+    total: products.length
   });
 };
 
-/**
- * GET /api/products
- * Retorna todos los productos o filtra por categoría
- * Query params:
- *   - category: string (opcional) - filtra productos por categoría
- */
-export const getProducts = async (
-  req: Request,
-  res: Response<ProductsResponse>,
-  next: NextFunction
-): Promise<void> => {
-  try {
-    const { category } = req.query;
+// GET /api/products/:id
+export const getProductById = (req: Request, res: Response): void => {
+  const id = parseInt(req.params.id);
+  const product = products.find(p => p.id === id);
 
-    // Leer productos del archivo
-    const products = await readProductsFile();
-
-    // Filtrar por categoría si se proporciona
-    let filteredProducts = products;
-    
-    if (category && typeof category === 'string') {
-      const categoryLower = category.toLowerCase();
-      filteredProducts = products.filter(
-        (product) => product.category.toLowerCase() === categoryLower
-      );
-    }
-
-    // Respuesta exitosa
-    res.status(200).json({
-      success: true,
-      data: filteredProducts,
-      message: category 
-        ? `Se encontraron ${filteredProducts.length} productos en la categoría '${category}'`
-        : `Total de productos: ${filteredProducts.length}`
-    });
-
-  } catch (error) {
-    // Manejo de errores
-    if (error instanceof Error) {
-      if (error.code === 'ENOENT') {
-        res.status(404).json({
-          success: false,
-          error: 'Archivo de productos no encontrado'
-        });
-        return;
-      }
-      
-      res.status(500).json({
-        success: false,
-        error: `Error del servidor: ${error.message}`
-      });
-      return;
-    }
-
-    res.status(500).json({
+  if (!product) {
+    res.status(404).json({
       success: false,
-      error: 'Error desconocido al procesar la solicitud'
+      error: 'Producto no encontrado'
     });
+    return;
   }
+
+  res.json({
+    success: true,
+    data: product
+  });
 };
 
-/**
- * GET /api/products/:id
- * Retorna un producto específico por ID
- */
-export const getProductById = async (
-  req: Request,
-  res: Response<ProductsResponse>,
-  next: NextFunction
-): Promise<void> => {
-  try {
-    const { id } = req.params;
-    const productId = parseInt(id, 10);
+// POST /api/products
+export const createProduct = (req: Request, res: Response): void => {
+  const { name, price, stock, category } = req.body;
 
-    if (isNaN(productId)) {
-      res.status(400).json({
-        success: false,
-        error: 'ID de producto inválido'
-      });
-      return;
-    }
-
-    const products = await readProductsFile();
-    const product = products.find((p) => p.id === productId);
-
-    if (!product) {
-      res.status(404).json({
-        success: false,
-        error: `Producto con ID ${productId} no encontrado`
-      });
-      return;
-    }
-
-    res.status(200).json({
-      success: true,
-      data: [product]
-    });
-
-  } catch (error) {
-    if (error instanceof Error) {
-      if (error.code === 'ENOENT') {
-        res.status(404).json({
-          success: false,
-          error: 'Archivo de productos no encontrado'
-        });
-        return;
-      }
-      
-      res.status(500).json({
-        success: false,
-        error: `Error del servidor: ${error.message}`
-      });
-      return;
-    }
-
-    res.status(500).json({
+  if (!name || price === undefined || stock === undefined || !category) {
+    res.status(400).json({
       success: false,
-      error: 'Error desconocido al procesar la solicitud'
+      error: 'Faltan campos requeridos: name, price, stock, category'
     });
+    return;
   }
+
+  const newProduct = {
+    id: nextId++,
+    name,
+    price,
+    stock,
+    category
+  };
+
+  products.push(newProduct);
+
+  res.status(201).json({
+    success: true,
+    message: 'Producto creado exitosamente',
+    data: newProduct
+  });
+};
+
+// PUT /api/products/:id
+export const updateProduct = (req: Request, res: Response): void => {
+  const id = parseInt(req.params.id);
+  const index = products.findIndex(p => p.id === id);
+
+  if (index === -1) {
+    res.status(404).json({
+      success: false,
+      error: 'Producto no encontrado'
+    });
+    return;
+  }
+
+  const { name, price, stock, category } = req.body;
+
+  products[index] = {
+    ...products[index],
+    name: name || products[index].name,
+    price: price !== undefined ? price : products[index].price,
+    stock: stock !== undefined ? stock : products[index].stock,
+    category: category || products[index].category
+  };
+
+  res.json({
+    success: true,
+    message: 'Producto actualizado exitosamente',
+    data: products[index]
+  });
+};
+
+// DELETE /api/products/:id
+export const deleteProduct = (req: Request, res: Response): void => {
+  const id = parseInt(req.params.id);
+  const index = products.findIndex(p => p.id === id);
+
+  if (index === -1) {
+    res.status(404).json({
+      success: false,
+      error: 'Producto no encontrado'
+    });
+    return;
+  }
+
+  const deletedProduct = products.splice(index, 1)[0];
+
+  res.json({
+    success: true,
+    message: 'Producto eliminado exitosamente',
+    data: deletedProduct
+  });
 };

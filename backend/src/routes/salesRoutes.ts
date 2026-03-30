@@ -1,22 +1,16 @@
 import { Router } from 'express';
-import { createSale, getSaleHistory } from '../controllers/salesController';
-import { authenticateToken } from '../middleware/authMiddleware';
+import { authMiddleware } from '../middleware/authMiddleware';
+import { getAllSales, getSaleById, createSale } from '../controllers/salesController';
 
 const router = Router();
 
-/**
- * @route POST /api/sales
- * @desc Crear una nueva venta y actualizar inventario
- * @access Private (requiere autenticación)
- * @body { items: [{ productId: number, quantity: number }], discount?: number }
- */
-router.post('/', authenticateToken, createSale);
+// GET /api/sales - Obtener todas las ventas (requiere auth)
+router.get('/', authMiddleware, getAllSales);
 
-/**
- * @route GET /api/sales/history
- * @desc Obtener historial de ventas
- * @access Private (requiere autenticación)
- */
-router.get('/history', authenticateToken, getSaleHistory);
+// GET /api/sales/:id - Obtener venta por ID (requiere auth)
+router.get('/:id', authMiddleware, getSaleById);
+
+// POST /api/sales - Crear nueva venta (requiere auth)
+router.post('/', authMiddleware, createSale);
 
 export default router;

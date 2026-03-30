@@ -1,29 +1,21 @@
 import { Router } from 'express';
-import { getProducts, getProductById } from '../controllers/productController';
-import { authenticateToken } from '../middleware/authenticateToken';
+import { getAllProducts, getProductById, createProduct, updateProduct, deleteProduct } from '../controllers/productController';
 
 const router = Router();
 
-/**
- * @route   GET /api/products
- * @desc    Obtener todos los productos o filtrar por categoría
- * @access  Protected (requiere token JWT)
- * @query   category - Filtrar por categoría (opcional)
- * 
- * Ejemplos:
- *   GET /api/products                    - Todos los productos
- *   GET /api/products?category=electronics - Solo productos de electronics
- *   GET /api/products?category=clothing     - Solo productos de clothing
- *   GET /api/products?category=home         - Solo productos de home
- */
-router.get('/', authenticateToken, getProducts);
+// GET /api/products - Obtener todos los productos
+router.get('/', getAllProducts);
 
-/**
- * @route   GET /api/products/:id
- * @desc    Obtener un producto específico por ID
- * @access  Protected (requiere token JWT)
- * @param   id - ID del producto
- */
-router.get('/:id', authenticateToken, getProductById);
+// GET /api/products/:id - Obtener producto por ID
+router.get('/:id', getProductById);
+
+// POST /api/products - Crear nuevo producto
+router.post('/', createProduct);
+
+// PUT /api/products/:id - Actualizar producto
+router.put('/:id', updateProduct);
+
+// DELETE /api/products/:id - Eliminar producto
+router.delete('/:id', deleteProduct);
 
 export default router;

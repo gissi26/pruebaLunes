@@ -1,123 +1,70 @@
-import { Request, Response } from 'express';
-import bcrypt from 'bcrypt';
-import jwt from 'jsonwebtoken';
-import fs from 'fs';
-import path from 'path';
+import { Request, Response, NextFunction } from 'express';
+import { authService } from '../services/authService';
+import { LoginRequest } from '../types/user';
 
-interface User {
-  id: string;
-  username: string;
-  password: string;
+export class AuthController {
+  /**
+   * POST /api/login
+   * Autentica al usuario y devuelve un token JWT
+   */
+  public login = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const { email, password } = req.body as LoginRequest;
+
+      // Validar que se enviaron las credenciales
+      if (!email || !password) {
+        res.status(400).json({
+          success: false,
+          error: 'Email y contraseña son requeridos'
+        });
+        return;
+      }
+
+      // Ejecutar login a través del servicio
+      const result = await authService.login({ email, password });
+
+      if (!result.success) {
+        res.status(401).json({
+          success: false,
+          error: result.error
+        });
+        return;
+      }
+
+      // Login exitoso
+      res.status(200).json({
+        success: true,
+        message: result.message,
+        token: result.token,
+        user: result.user
+      });
+    } catch (error) {
+      console.error('Error en AuthController.login:', error);
+      
+      // Manejo de errores inesperados
+      res.status(500).json({
+        success: false,
+        error: 'Error interno del servidor'
+      });
+    }
+  };
+
+  /**
+   * GET /api/health
+   * Health check endpoint
+   */
+  public healthCheck = (_req: Request, res: Response): void => {
+    res.status(200).json({
+      status: 'ok',
+      service: 'auth',
+      timestamp: new Date().toISOString()
+    });
+  };
 }
 
-const getUsersPath = (): string => {
-  return path.join(__dirname, '..', 'data', 'users.json');
-};
-
-const loadUsers = (): User[] => {
-  const usersPath = getUsersPath();
-  try {
-    const data = fs.readFileSync(usersPath, 'utf-8');
-    return JSON.parse(data);
-  } catch (error) {
-    console.error('Error al leer users.json:', error);
-    return [];
-  }
-};
-
-export const login = async (req: Request, res: Response): Promise<void> => {
-  try {
-    const { username, password } = req.body;
-
-    if (!username || !password) {
-      res.status(400).json({ error: 'Username y password son requeridos' });
-      return;
-    }
-
-    const users = loadUsers();
-    const user = users.find((u) => u.username === username);
-
-    if (!user) {
-      res.status(401).json({ error: 'Credenciales inválidas' });
-      return;
-    }
-
-    const isPasswordValid = await bcrypt.compare(password, user.password);
-    if (!isPasswordValid) {
-      res.status(401).json({ error: 'Credenciales inválidas' });
-      return;
-    }
-
-    const jwtSecret = process.env.JWT_SECRET;
-    if (!jwtSecret) {
-      console.error('JWT_SECRET no está configurado');
-      res.status(500).json({ error: 'Error de configuración del servidor' });
-      return;
-    }
-
-    const token = jwt.sign(
-      { userId: user.id, username: user.username },
-      jwtSecret,
-      { expiresIn: '24h' }
-    );
-
-    res.json({
-      message: 'Login exitoso',
-      token,
-      user: {
-        id: user.id,
-        username: user.username
-      }
-    });
-  } catch (error) {
-    console.error('Error en login:', error);
-    res.status(500).json({ error: 'Error interno del servidor' });
-  }
-};
-
-export const register = async (req: Request, res: Response): Promise<void> => {
-  try {
-    const { username, password } = req.body;
-
-    if (!username || !password) {
-      res.status(400).json({ error: 'Username y password son requeridos' });
-      return;
-    }
-
-    if (password.length < 6) {
-      res.status(400).json({ error: 'La contraseña debe tener al menos 6 caracteres' });
-      return;
-    }
-
-    const users = loadUsers();
-    const existingUser = users.find((u) => u.username === username);
-
-    if (existingUser) {
-      res.status(409).json({ error: 'El usuario ya existe' });
-      return;
-    }
-
-    const hashedPassword = await bcrypt.hash(password, 10);
-    const newUser: User = {
-      id: `user_${Date.now()}`,
-      username,
-      password: hashedPassword
-    };
-
-    users.push(newUser);
-
-    const usersPath = getUsersPath();
-    fs.writeFileSync(usersPath, JSON.stringify(users, null, 2));
-
-    res.status(201).json({
-      message: 'Usuario registrado exitosamente',
-      user: {
-        id: newUser.id,
-        username: newUser.username
-      }
-    });
-  } catch (error) {
-    console.error('Error en register:', error);
-    res.status(500).json({ error: 'Error interno del servidor' });
-  }
-};
+// Instancia singleton del controlador
+export const authController = new AuthController();

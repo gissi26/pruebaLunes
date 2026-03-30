@@ -1,53 +1,34 @@
 import jwt from 'jsonwebtoken';
-import { JwtPayload } from '../middleware/authenticateToken';
+import dotenv from 'dotenv';
 
-interface GenerateTokenOptions {
-  expiresIn?: string;
-}
+dotenv.config();
 
-interface UserData {
-  id: string;
-  username: string;
+export interface TokenPayload {
+  userId: string;
   email: string;
 }
 
-const generateToken = (
-  user: UserData,
-  options: GenerateTokenOptions = {}
-): string => {
+export const generateToken = (payload: TokenPayload): string => {
   const jwtSecret = process.env.JWT_SECRET;
-
+  
   if (!jwtSecret) {
-    throw new Error('JWT_SECRET no está configurado en las variables de entorno');
+    throw new Error('JWT_SECRET no está configurado en el archivo .env');
   }
 
-  // Payload del token
-  const payload: Omit<JwtPayload, 'iat' | 'exp'> = {
-    id: user.id,
-    username: user.username,
-    email: user.email
-  };
-
-  // Configuración del token
-  const tokenOptions: jwt.SignOptions = {
-    expiresIn: options.expiresIn || process.env.JWT_EXPIRES_IN || '24h'
-  };
-
-  // Generar el token
-  const token = jwt.sign(payload, jwtSecret, tokenOptions);
+  const token = jwt.sign(payload, jwtSecret, {
+    expiresIn: process.env.JWT_EXPIRES_IN || '24h'
+  });
 
   return token;
 };
 
-const verifyToken = (token: string): JwtPayload => {
+export const verifyToken = (token: string): TokenPayload => {
   const jwtSecret = process.env.JWT_SECRET;
-
+  
   if (!jwtSecret) {
-    throw new Error('JWT_SECRET no está configurado en las variables de entorno');
+    throw new Error('JWT_SECRET no está configurado');
   }
 
-  const decoded = jwt.verify(token, jwtSecret) as JwtPayload;
+  const decoded = jwt.verify(token, jwtSecret) as TokenPayload;
   return decoded;
 };
-
-export { generateToken, verifyToken };
