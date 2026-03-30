@@ -1,0 +1,12 @@
+[
+  {
+    "id": "user_admin",
+    "username": "admin",
+    "password": "$2b$10$rQZ8l7KkYJ3X5vR8nW2pAOIXqZ9rT1mN5dL6cV8bH0sD2fG4iJ6kA"
+  },
+  {
+    "id": "user_test",
+    "username": "test",
+    "password": "$2b$10$8Kj0fM2nL4pQ6rT8vW2xYz1aB9cD3eF4gH5iJ6kL7mN8oP9qR0sT"
+  }
+]

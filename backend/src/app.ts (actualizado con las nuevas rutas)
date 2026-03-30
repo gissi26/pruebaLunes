@@ -1,0 +1,52 @@
+import express, { Application, Request, Response } from 'express';
+import cors from 'cors';
+import dotenv from 'dotenv';
+
+// Importar rutas
+import authRoutes from './routes/authRoutes';
+import productRoutes from './routes/productRoutes';
+
+// Configuración de variables de entorno
+dotenv.config();
+
+// Crear aplicación Express
+const app: Application = express();
+
+// Middlewares
+app.use(cors());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Rutas base
+app.get('/', (_req: Request, res: Response) => {
+  res.json({
+    status: 'ok',
+    message: 'API del servidor funcionando correctamente',
+    timestamp: new Date().toISOString()
+  });
+});
+
+app.get('/health', (_req: Request, res: Response) => {
+  res.json({
+    status: 'healthy',
+    uptime: process.uptime(),
+    timestamp: new Date().toISOString()
+  });
+});
+
+// Rutas de autenticación
+app.use('/api/auth', authRoutes);
+
+// Rutas de productos (PROTEGIDAS con autenticación)
+app.use('/api/products', productRoutes);
+
+// Manejo de rutas no encontradas
+app.use((_req: Request, res: Response) => {
+  res.status(404).json({
+    success: false,
+    error: 'Ruta no encontrada'
+  });
+});
+
+// Exportar app
+export default app;

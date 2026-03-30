@@ -1,0 +1,38 @@
+import express, { Application, Request, Response } from 'express';
+import productsRouter from './routes/products';
+import salesRouter from './routes/sales';
+
+const app: Application = express();
+const PORT = process.env.PORT || 3000;
+
+// Middleware
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Rutas de productos
+app.use('/api/products', productsRouter);
+
+// Rutas de ventas
+app.use('/api/sales', salesRouter);
+
+// Health check
+app.get('/', (_req: Request, res: Response) => {
+  res.json({
+    status: 'ok',
+    message: 'API de Ventas con Inventario',
+    version: '1.0.0',
+    endpoints: {
+      products: '/api/products',
+      sales: '/api/sales'
+    }
+  });
+});
+
+// Iniciar servidor
+app.listen(PORT, () => {
+  console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
+  console.log(`📦 API de productos: http://localhost:${PORT}/api/products`);
+  console.log(`💰 API de ventas: http://localhost:${PORT}/api/sales`);
+});
+
+export default app;
